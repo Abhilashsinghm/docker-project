@@ -37,11 +37,13 @@ jobs:
         uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: app/Dockerfile
+          failure-threshold: error
 
       - name: Lint nginx/Dockerfile
         uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: nginx/Dockerfile
+          failure-threshold: error
 
   build-and-trivy-scan:
     name: Build & Trivy Security Scan
