@@ -12,10 +12,10 @@ Production-hardened two-tier container architecture featuring an unprivileged **
 Client (:8080)
    │
    ▼  [frontend bridge network]
-nextops-proxy (nginxinc/nginx-unprivileged:1.27-alpine)
+nextops-proxy (nginxinc/nginx-unprivileged:alpine)
    │  rate limiting + security headers + read-only rootfs
    ▼  [backend internal bridge network — no external egress]
-nextops-service (node:20.18-alpine3.20, non-root appuser, port 3000)
+nextops-service (node:22-alpine, non-root appuser, port 3000)
 ```
 
 ---

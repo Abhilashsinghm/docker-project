@@ -1,11 +1,13 @@
-FROM node:20.18-alpine3.20
+FROM node:22-alpine
 
 ENV NODE_ENV=production \
     PORT=3000
 
 WORKDIR /app
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN apk upgrade --no-cache \
+ && addgroup -S appgroup \
+ && adduser -S appuser -G appgroup
 
 COPY package.json ./
 COPY server.js ./
