@@ -1,0 +1,48 @@
+services:
+  app:
+    build:
+      context: ./app
+    container_name: nextops-service
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    networks:
+      - backend
+    mem_limit: 128m
+    cpus: 0.50
+
+  proxy:
+    build:
+      context: ./nginx
+    container_name: nextops-proxy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+      - /var/cache/nginx:rw,noexec,nosuid,size=16m
+    networks:
+      - frontend
+      - backend
+    mem_limit: 64m
+    cpus: 0.25
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true

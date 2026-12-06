@@ -1,0 +1,89 @@
+name: Docker DevSecOps CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  unit-tests:
+    name: Service Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+
+      - name: Run Node.js native tests
+        working-directory: app
+        run: npm test
+
+  dockerfile-lint:
+    name: Hadolint Dockerfile Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint app/Dockerfile
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: app/Dockerfile
+
+      - name: Lint nginx/Dockerfile
+        uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: nginx/Dockerfile
+
+  build-and-trivy-scan:
+    name: Build & Trivy Security Scan
+    runs-on: ubuntu-latest
+    needs: [unit-tests, dockerfile-lint]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build app image
+        run: docker build -t nextops-service:ci ./app
+
+      - name: Build proxy image
+        run: docker build -t nextops-proxy:ci ./nginx
+
+      - name: Validate docker-compose configuration
+        run: docker compose config -q
+
+      - name: Scan app image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: 'nextops-service:ci'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan proxy image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: 'nextops-proxy:ci'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
